@@ -46,7 +46,7 @@ export function HomeScreen({
     activity[s.date] = { kind: "plan", abbr: abbrOf(s.routineName), hasOverride: s.hasOverride };
   for (const l of logs) activity[l.date] = { kind: "log", abbr: abbrOf(l.routineName) };
 
-  const weekCells = weeksFromToday(3, today).map((k) => ({ key: k, day: parseKey(k).d }));
+  const weekCells = weeksFromToday(2, today).map((k) => ({ key: k, day: parseKey(k).d }));
   const grid = monthGridFromOffset(offset, today);
 
   const diff = next ? diffDays(next.date, today) : 0;
