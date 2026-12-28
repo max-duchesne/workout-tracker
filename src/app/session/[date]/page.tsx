@@ -32,7 +32,7 @@ export default async function SessionDetailPage({
 
       <div className="mt-5 flex flex-col gap-2.5">
         {log.exercises.map((e, i) => (
-          <div key={i} className="rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_rgba(23,24,26,.04)]">
+          <div key={i} className="rounded-[20px] bg-surface p-4">
             <div className="mb-3 flex items-baseline gap-2.5">
               <span className="w-[17px] flex-none text-[10px] font-bold text-faint">{e.code}</span>
               <span className="flex-1 text-[15px] font-semibold text-ink">{e.name}</span>

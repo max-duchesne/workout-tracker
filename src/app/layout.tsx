@@ -15,12 +15,12 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Workout",
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f3f1",
+  themeColor: "#141312",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -34,6 +34,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="min-h-dvh">
+        {/* Backs the translucent iOS status bar so scrolled content doesn't show through. */}
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-page" />
         {children}
         <ServiceWorker />
       </body>

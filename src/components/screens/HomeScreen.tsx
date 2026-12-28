@@ -100,7 +100,7 @@ export function HomeScreen({
 
       <div>
         <div className={`${SECTION} mb-2.5`}>NEXT WORKOUT</div>
-        <div className="rounded-3xl bg-surface p-[18px] shadow-[0_1px_2px_rgba(23,24,26,.05),0_14px_30px_-18px_rgba(23,24,26,.18)]">
+        <div className="rounded-3xl bg-surface p-[18px]">
           <div className="flex items-center gap-2">
             <span className="rounded-lg bg-tan-soft px-[9px] py-1.5 text-[10px] font-bold tracking-wider text-tan-ink">
               {whenLabel}
@@ -133,14 +133,14 @@ export function HomeScreen({
                   onClick={() => setExpanded((v) => !v)}
                   className="mt-4 flex w-full items-center justify-between border-t border-line pt-3"
                 >
-                  <span className="text-[13.5px] font-semibold text-accent">
+                  <span className="text-[13.5px] font-semibold text-accent-ink">
                     {expanded
                       ? "Show less"
                       : next.exercises.length > 3
                         ? `Show all ${next.exercises.length} exercises`
                         : "Show details"}
                   </span>
-                  <span className="text-[13px] text-accent">{expanded ? "⌃" : "⌄"}</span>
+                  <span className="text-[13px] text-accent-ink">{expanded ? "⌃" : "⌄"}</span>
                 </button>
               )}
             </>
@@ -150,12 +150,12 @@ export function HomeScreen({
 
       {pending && (
         <div className="flex items-center gap-3 rounded-2xl bg-accent-soft px-[15px] py-[13px]">
-          <span className="flex-1 text-[13px] font-medium leading-snug text-accent">
+          <span className="flex-1 text-[13px] font-medium leading-snug text-accent-ink">
             Tap a day to move {pending.routineName}
           </span>
           <button
             onClick={() => setPending(null)}
-            className="flex-none text-[13px] font-semibold text-accent underline"
+            className="flex-none text-[13px] font-semibold text-accent-ink underline"
           >
             Cancel
           </button>
@@ -164,7 +164,7 @@ export function HomeScreen({
 
       <div>
         <div className={`${SECTION} mb-2.5`}>UPCOMING WORKOUTS</div>
-        <div className="rounded-3xl bg-surface px-3 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(23,24,26,.05)]">
+        <div className="rounded-3xl bg-surface px-3 pb-3 pt-3.5">
           <Calendar
             cells={weekCells}
             activity={activity}
@@ -180,8 +180,8 @@ export function HomeScreen({
             }}
             className="mt-3 flex w-full items-center justify-between border-t border-line pt-3"
           >
-            <span className="text-sm font-semibold text-accent">See full schedule</span>
-            <span className="text-[15px] text-accent">›</span>
+            <span className="text-sm font-semibold text-accent-ink">See full schedule</span>
+            <span className="text-[15px] text-accent-ink">›</span>
           </button>
         </div>
       </div>
@@ -210,7 +210,7 @@ export function HomeScreen({
           </button>
           <button
             onClick={() => setStartOpen(false)}
-            className="flex h-[52px] items-center justify-center rounded-full bg-page text-base font-semibold text-ink2"
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
           >
             Cancel
           </button>
@@ -222,37 +222,37 @@ export function HomeScreen({
         <>
           <div
             onClick={() => setFullOpen(false)}
-            className="fixed inset-0 z-30 bg-black/30"
+            className="fixed inset-0 z-30 bg-black/60"
             style={{ animation: "fadeIn .18s ease" }}
           />
           <div
-            className="safe-bottom fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] bg-surface px-[18px] pb-6 pt-5 shadow-[0_-20px_50px_-20px_rgba(23,24,26,.3)]"
+            className="safe-bottom fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] bg-surface px-[18px] pb-6 pt-5 shadow-[0_-20px_50px_-20px_rgba(0,0,0,.7)]"
             style={{ animation: "sheetIn .28s cubic-bezier(.32,.72,0,1)" }}
           >
-            <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-[#E4E2DD]" />
+            <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-thumb" />
             <div className="mb-3.5 flex items-center justify-between">
               <button
                 onClick={() => setOffset((o) => o - 1)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-page text-base text-ink2"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-raised text-base text-ink2"
               >
                 ‹
               </button>
               <span className="text-[17px] font-bold tracking-tight text-ink">{grid.label}</span>
               <button
                 onClick={() => setOffset((o) => o + 1)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-page text-base text-ink2"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-raised text-base text-ink2"
               >
                 ›
               </button>
             </div>
             {pending && (
               <div className="mb-3 flex items-center gap-3 rounded-2xl bg-accent-soft px-[14px] py-[11px]">
-                <span className="flex-1 text-[12.5px] font-medium leading-snug text-accent">
+                <span className="flex-1 text-[12.5px] font-medium leading-snug text-accent-ink">
                   Tap a day to move {pending.routineName}
                 </span>
                 <button
                   onClick={() => setPending(null)}
-                  className="flex-none text-[12.5px] font-semibold text-accent underline"
+                  className="flex-none text-[12.5px] font-semibold text-accent-ink underline"
                 >
                   Cancel
                 </button>
@@ -267,7 +267,7 @@ export function HomeScreen({
             />
             <button
               onClick={() => setFullOpen(false)}
-              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-page text-base font-semibold text-ink2 active:bg-[#EAE8E4]"
+              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
             >
               Done
             </button>
@@ -287,11 +287,11 @@ export function HomeScreen({
 
       {toast && (
         <div
-          className="fixed inset-x-4 bottom-[110px] z-[60] flex items-center gap-3 rounded-[17px] bg-ink px-[18px] py-[15px] shadow-[0_16px_34px_-14px_rgba(23,24,26,.5)]"
+          className="fixed inset-x-4 bottom-[110px] z-[60] flex items-center gap-3 rounded-[17px] bg-raised px-[18px] py-[15px] shadow-[0_0_0_1px_var(--color-hair),0_16px_34px_-14px_rgba(0,0,0,.8)]"
           style={{ animation: "toastIn .22s ease" }}
         >
           <div className="h-[7px] w-[7px] flex-none rounded-full bg-[#5FCB92]" />
-          <span className="flex-1 text-sm font-medium text-white">{toast}</span>
+          <span className="flex-1 text-sm font-medium text-ink">{toast}</span>
         </div>
       )}
     </div>

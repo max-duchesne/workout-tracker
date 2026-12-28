@@ -25,23 +25,23 @@ export function DoneSheet({
     <>
       <div
         onClick={onClose}
-        className="fixed inset-0 z-[45] bg-black/30"
+        className="fixed inset-0 z-[45] bg-black/60"
         style={{ animation: "fadeIn .18s ease" }}
       />
       <div
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82%] flex-col rounded-t-[28px] bg-surface shadow-[0_-20px_50px_-20px_rgba(23,24,26,.3)]"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82%] flex-col rounded-t-[28px] bg-surface shadow-[0_-20px_50px_-20px_rgba(0,0,0,.7)]"
         style={{ animation: "sheetIn .28s cubic-bezier(.32,.72,0,1)" }}
       >
         <div className="flex-none border-b border-line px-5 pb-3.5 pt-3.5">
-          <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-[#E4E2DD]" />
+          <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-thumb" />
           <div className="flex items-center gap-2.5">
-            <span className="rounded-lg bg-accent-soft px-[9px] py-1.5 text-[10px] font-bold tracking-wider text-[#2A6B4A]">
+            <span className="rounded-lg bg-accent-soft px-[9px] py-1.5 text-[10px] font-bold tracking-wider text-accent-ink">
               COMPLETED
             </span>
             <span className="flex-1" />
             <button
               onClick={onClose}
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-page text-[15px] text-muted"
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-raised text-[15px] text-muted"
             >
               ×
             </button>
@@ -57,7 +57,7 @@ export function DoneSheet({
 
         <div className="safe-bottom flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pb-8 pt-4">
           {log.exercises.map((e, i) => (
-            <div key={i} className="rounded-[20px] bg-[#FAF9F7] p-4">
+            <div key={i} className="rounded-[20px] bg-well p-4">
               <div className="mb-3 flex items-baseline gap-2.5">
                 <span className="w-[17px] flex-none text-[10px] font-bold text-faint">
                   {e.code}

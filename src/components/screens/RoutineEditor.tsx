@@ -107,11 +107,11 @@ export function RoutineEditor({
     <button
       onClick={() => setUnit(r.key, u)}
       className="rounded-md px-2 py-1"
-      style={{ background: r.unit === u ? "#fff" : "transparent" }}
+      style={{ background: r.unit === u ? "var(--color-thumb)" : "transparent" }}
     >
       <span
         className="text-[10px] font-bold tracking-wider"
-        style={{ color: r.unit === u ? "#17181A" : "#8E8B84" }}
+        style={{ color: r.unit === u ? "var(--color-ink)" : "var(--color-faint)" }}
       >
         {u.toUpperCase()}
       </span>
@@ -124,8 +124,8 @@ export function RoutineEditor({
         onClick={() => router.push("/plan")}
         className="mb-4 mt-2 flex items-center gap-1.5"
       >
-        <span className="text-[17px] text-accent">‹</span>
-        <span className="text-sm font-semibold text-accent">Workout plan</span>
+        <span className="text-[17px] text-accent-ink">‹</span>
+        <span className="text-sm font-semibold text-accent-ink">Workout plan</span>
       </button>
 
       {editableName ? (
@@ -142,14 +142,14 @@ export function RoutineEditor({
         {rows.map((r) => (
           <div
             key={r.key}
-            className="rounded-[20px] bg-surface p-4 shadow-[0_1px_2px_rgba(23,24,26,.04)]"
+            className="rounded-[20px] bg-surface p-4"
           >
             <div className="flex items-center gap-2.5">
               <input
                 value={r.code}
                 onChange={(e) => patch(r.key, { code: e.target.value.toUpperCase().slice(0, 3) })}
                 maxLength={3}
-                className="w-[38px] flex-none rounded-lg bg-accent-soft py-[7px] text-center text-[11px] font-bold uppercase text-accent outline-none"
+                className="w-[38px] flex-none rounded-lg bg-accent-soft py-[7px] text-center text-[11px] font-bold uppercase text-accent-ink outline-none"
               />
               <input
                 value={r.name}
@@ -158,7 +158,7 @@ export function RoutineEditor({
               />
               <button
                 onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
-                className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-page text-[15px] text-muted"
+                className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-raised text-[15px] text-muted"
               >
                 ×
               </button>
@@ -193,7 +193,7 @@ export function RoutineEditor({
                   onChange={(e) => patch(r.key, { weight: e.target.value })}
                   placeholder="body"
                   inputMode="decimal"
-                  className="h-[42px] w-full rounded-[13px] bg-page text-center text-[15px] font-semibold text-ink outline-none placeholder:text-[#C6C3BC]"
+                  className="h-[42px] w-full rounded-[13px] bg-page text-center text-[15px] font-semibold text-ink outline-none placeholder:text-dim"
                 />
               </div>
             </div>
@@ -202,7 +202,7 @@ export function RoutineEditor({
 
         <button
           onClick={addExercise}
-          className="flex h-[52px] items-center justify-center rounded-full border-[1.5px] border-dashed border-[rgba(23,24,26,.15)] active:bg-surface"
+          className="flex h-[52px] items-center justify-center rounded-full border-[1.5px] border-dashed border-hair active:bg-surface"
         >
           <span className="text-[15px] font-semibold text-muted">+ Add exercise</span>
         </button>
@@ -210,7 +210,7 @@ export function RoutineEditor({
         <button
           onClick={confirm}
           disabled={saving}
-          className="my-1.5 flex h-14 items-center justify-center rounded-full bg-ink text-[17px] font-semibold tracking-tight text-white active:opacity-85 disabled:opacity-60"
+          className="my-1.5 flex h-14 items-center justify-center rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white active:opacity-85 disabled:opacity-60"
         >
           {saving ? "Saving…" : "Confirm changes"}
         </button>

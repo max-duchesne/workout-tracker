@@ -26,17 +26,17 @@ export function dayColors(
   const sched = info?.kind === "plan";
   return {
     bg: done
-      ? "rgba(47,125,87,.15)"
+      ? "var(--color-done-soft)"
       : sched
-        ? "#F2ECE3"
+        ? "var(--color-tan-soft)"
         : picking
-          ? "#FBFAF9"
+          ? "var(--color-well)"
           : "transparent",
-    fg: done ? "#2A6B4A" : "#3D3B37",
+    fg: done ? "var(--color-accent-ink)" : "var(--color-ink2)",
     tag: info?.abbr ?? "",
-    tagColor: done ? "rgba(47,125,87,.75)" : "#8A6A3B",
-    dot: isToday ? "#17181A" : "transparent",
+    tagColor: done ? "var(--color-accent-ink)" : "var(--color-tan-ink)",
+    dot: isToday ? "var(--color-ink)" : "transparent",
     ring:
-      picking && !sched && !done ? "inset 0 0 0 1px rgba(47,125,87,.35)" : "none",
+      picking && !sched && !done ? "inset 0 0 0 1px var(--color-accent-line)" : "none",
   };
 }

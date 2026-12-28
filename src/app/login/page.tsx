@@ -30,11 +30,10 @@ export default function LoginPage() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-12 bg-page px-8">
       <div className="flex flex-col items-center gap-4">
         <Image
-          src="/icon-512.png"
+          src="/icon-mark.png"
           alt=""
           width={72}
           height={72}
-          className="rounded-[20px] shadow-sm"
           priority
         />
         <h1 className="text-2xl font-bold tracking-tight text-ink">
@@ -51,7 +50,7 @@ export default function LoginPage() {
         >
           <button
             type="submit"
-            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl border border-[#dadce0] bg-white text-[15px] font-medium text-[#1f1f1f] shadow-sm transition-colors active:bg-[#f7f8f8]"
+            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl border border-[#8e918f] bg-[#131314] text-[15px] font-medium text-[#e3e3e3] transition-colors active:bg-[#232324]"
           >
             <GoogleG />
             Continue with Google

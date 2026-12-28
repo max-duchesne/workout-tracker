@@ -135,7 +135,7 @@ export function LiveWorkout({
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSheet("discard")}
-            className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border border-[rgba(23,24,26,.08)] bg-surface text-base text-ink2"
+            className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border border-line bg-surface text-base text-ink2"
           >
             ×
           </button>
@@ -145,7 +145,7 @@ export function LiveWorkout({
           </div>
           <div className="w-[34px] flex-none" />
         </div>
-        <div className="mt-3.5 h-1 overflow-hidden rounded-full bg-[#E4E2DD]">
+        <div className="mt-3.5 h-1 overflow-hidden rounded-full bg-thumb">
           <div
             className="h-full rounded-full bg-accent transition-[width] duration-300"
             style={{ width: `${pct}%` }}
@@ -172,12 +172,12 @@ export function LiveWorkout({
             const scheme = `${e.plan.sets} × ${e.plan.reps} · ${planW === null ? "bodyweight" : planW + " " + e.unit}`;
 
             return (
-              <div key={i} className="overflow-hidden rounded-[20px] bg-surface shadow-[0_1px_2px_rgba(23,24,26,.04)]">
+              <div key={i} className="overflow-hidden rounded-[20px] bg-surface">
                 <button
                   onClick={() => setOpen(open === i ? null : i)}
                   className="flex w-full items-center gap-3 p-4 text-left"
                 >
-                  <span className="flex-none rounded-md bg-accent-soft px-1.5 py-[5px] text-[10px] font-bold text-accent">
+                  <span className="flex-none rounded-md bg-accent-soft px-1.5 py-[5px] text-[10px] font-bold text-accent-ink">
                     {e.code}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -187,8 +187,8 @@ export function LiveWorkout({
                   <span
                     className="flex-none rounded-lg px-2 py-1.5 text-[11px] font-semibold tabular-nums"
                     style={{
-                      color: full ? "#fff" : "#7C7972",
-                      background: full ? "#2F7D57" : "#F4F3F1",
+                      color: full ? "#fff" : "var(--color-muted)",
+                      background: full ? "var(--color-accent)" : "var(--color-raised)",
                     }}
                   >
                     {done}/{e.sets.length}
@@ -219,11 +219,11 @@ export function LiveWorkout({
                             key={u}
                             onClick={() => setUnit(i, u)}
                             className="rounded-md px-[9px] py-1.5"
-                            style={{ background: e.unit === u ? "#fff" : "transparent" }}
+                            style={{ background: e.unit === u ? "var(--color-thumb)" : "transparent" }}
                           >
                             <span
                               className="text-[10px] font-bold tracking-wider"
-                              style={{ color: e.unit === u ? "#17181A" : "#8E8B84" }}
+                              style={{ color: e.unit === u ? "var(--color-ink)" : "var(--color-faint)" }}
                             >
                               {u.toUpperCase()}
                             </span>
@@ -246,8 +246,8 @@ export function LiveWorkout({
                         const filled = s.w !== "" || s.r !== "";
                         const cell =
                           "h-[46px] w-full rounded-[14px] text-center text-base font-semibold text-ink outline-none";
-                        const bg = filled ? "#F1F7F3" : "#FAF9F7";
-                        const border = filled ? "1px solid rgba(47,125,87,.35)" : "1px solid rgba(23,24,26,.06)";
+                        const bg = filled ? "var(--color-accent-soft)" : "var(--color-page)";
+                        const border = filled ? "1px solid var(--color-accent-line)" : "1px solid var(--color-line)";
                         return (
                           <div key={si} className="grid grid-cols-[16px_1fr_1fr_62px] items-center gap-2">
                             <span className="text-center text-[11px] font-semibold text-faint">{si + 1}</span>
@@ -283,7 +283,7 @@ export function LiveWorkout({
                     <div className="mt-2.5 flex gap-2">
                       <button
                         onClick={() => addSet(i)}
-                        className="flex h-10 flex-none items-center rounded-full border-[1.5px] border-dashed border-[rgba(23,24,26,.14)] px-4 active:bg-[#FAF9F7]"
+                        className="flex h-10 flex-none items-center rounded-full border-[1.5px] border-dashed border-hair px-4 active:bg-well"
                       >
                         <span className="text-[13px] font-semibold text-muted">+ Set</span>
                       </button>
@@ -291,7 +291,7 @@ export function LiveWorkout({
                         value={e.notes}
                         onChange={(ev) => patchEx(i, { notes: ev.target.value })}
                         placeholder="Notes"
-                        className="h-10 min-w-0 flex-1 rounded-[13px] bg-[#FAF9F7] px-3.5 text-sm text-ink2 outline-none"
+                        className="h-10 min-w-0 flex-1 rounded-[13px] bg-page px-3.5 text-sm text-ink2 outline-none"
                       />
                     </div>
                   </div>
@@ -302,7 +302,7 @@ export function LiveWorkout({
 
           <button
             onClick={addExercise}
-            className="mb-1 flex h-[50px] items-center justify-center rounded-full border-[1.5px] border-dashed border-[rgba(23,24,26,.15)] active:bg-surface"
+            className="mb-1 flex h-[50px] items-center justify-center rounded-full border-[1.5px] border-dashed border-hair active:bg-surface"
           >
             <span className="text-sm font-semibold text-muted">+ Add exercise to this workout</span>
           </button>
@@ -316,7 +316,7 @@ export function LiveWorkout({
           className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white active:opacity-85"
         >
           Finish workout
-          <span className="text-[13px] font-medium tabular-nums text-white/55">
+          <span className="text-[13px] font-medium tabular-nums text-white/90">
             {counts.done}/{counts.total}
           </span>
         </button>
@@ -335,7 +335,7 @@ export function LiveWorkout({
           </button>
           <button
             onClick={() => setSheet(null)}
-            className="flex h-[52px] items-center justify-center rounded-full bg-page text-base font-semibold text-ink2"
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
           >
             Keep logging
           </button>
@@ -348,13 +348,13 @@ export function LiveWorkout({
         <div className="mt-6 flex flex-col gap-2.5">
           <button
             onClick={() => router.push("/")}
-            className="flex h-14 items-center justify-center rounded-full border border-[rgba(190,60,50,.3)] bg-surface text-[17px] font-semibold text-danger active:bg-[#FDF4F3]"
+            className="flex h-14 items-center justify-center rounded-full border border-danger-line bg-surface text-[17px] font-semibold text-danger active:bg-danger-soft"
           >
             Discard
           </button>
           <button
             onClick={() => setSheet(null)}
-            className="flex h-[52px] items-center justify-center rounded-full bg-page text-base font-semibold text-ink2"
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
           >
             Keep going
           </button>

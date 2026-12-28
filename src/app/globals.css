@@ -1,25 +1,42 @@
 @import "tailwindcss";
 
-@theme {
-  --color-page: #f4f3f1;
-  --color-surface: #ffffff;
-  --color-ink: #17181a;
-  --color-ink2: #3d3b37;
-  --color-muted: #7c7972;
-  --color-faint: #8e8b84;
+/* Dark-only palette. `static` emits every variable, since some are read from
+   inline styles (calendar cells, tab bar, set rows) rather than utilities. */
+@theme static {
+  /* Backgrounds, darkest to lightest */
+  --color-page: #141312;
+  --color-surface: #1f1e1c;
+  --color-well: #282623;
+  --color-raised: #2e2c29;
+  --color-raised-press: #383632;
+  --color-thumb: #45423d;
+
+  /* Text */
+  --color-ink: #f3f1ed;
+  --color-ink2: #d6d3cc;
+  --color-muted: #a8a49c;
+  --color-faint: #96928a;
+  --color-dim: #858178;
+
+  /* Green: `accent` fills buttons (white text), `accent-ink` is for text */
   --color-accent: #2f7d57;
-  --color-accent-dark: #245f42;
-  --color-accent-soft: #e7f0ea;
-  --color-tan-soft: #f2ece3;
-  --color-tan-ink: #8a6a3b;
-  --color-danger: #b23a2f;
-  --color-line: rgba(23, 24, 26, 0.07);
-  --color-hair: rgba(23, 24, 26, 0.12);
+  --color-accent-ink: #6cc596;
+  --color-accent-soft: #1d3428;
+  --color-accent-line: rgba(108, 197, 150, 0.38);
+  --color-done-soft: #213a2d;
+
+  --color-tan-soft: #3a3020;
+  --color-tan-ink: #d9b98a;
+  --color-danger: #f0857a;
+  --color-danger-soft: #35211f;
+  --color-danger-line: rgba(240, 133, 122, 0.35);
+  --color-line: rgba(255, 255, 255, 0.08);
+  --color-hair: rgba(255, 255, 255, 0.16);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 html,
@@ -53,5 +70,6 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.safe-top { padding-top: max(env(safe-area-inset-top), 20px); }
+/* The status bar overlays the page (black-translucent), so clear it and keep 20px. */
+.safe-top { padding-top: calc(env(safe-area-inset-top) + 20px); }
 .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 12px); }

@@ -19,7 +19,7 @@ type Pending =
   | { mode: "move"; routineId: string; routineName: string; fromDate: string };
 
 const sheetRow =
-  "flex h-[54px] items-center justify-between rounded-[18px] bg-page px-[18px] active:bg-[#EAE8E4]";
+  "flex h-[54px] items-center justify-between rounded-[18px] bg-raised px-[18px] active:bg-raised-press";
 
 export function PlanScreen({
   today,
@@ -91,7 +91,7 @@ export function PlanScreen({
         <h1 className="text-[27px] font-bold tracking-tight text-ink">Workout plan</h1>
         <button
           onClick={() => setSheet("add")}
-          className="flex h-[38px] flex-none items-center gap-1.5 rounded-full bg-ink px-4 active:opacity-85"
+          className="flex h-[38px] flex-none items-center gap-1.5 rounded-full bg-accent px-4 active:opacity-85"
         >
           <span className="text-[15px] font-medium text-white">+</span>
           <span className="text-[13px] font-semibold text-white">Add</span>
@@ -100,12 +100,12 @@ export function PlanScreen({
 
       {pending && (
         <div className="mt-4 flex items-center gap-3 rounded-2xl bg-accent-soft px-[15px] py-[13px]">
-          <span className="flex-1 text-[13px] font-medium leading-snug text-accent">
+          <span className="flex-1 text-[13px] font-medium leading-snug text-accent-ink">
             Tap a day to {pending.mode === "move" ? "move" : "add"} {pending.routineName}
           </span>
           <button
             onClick={() => setPending(null)}
-            className="flex-none text-[13px] font-semibold text-accent underline"
+            className="flex-none text-[13px] font-semibold text-accent-ink underline"
           >
             Cancel
           </button>
@@ -115,20 +115,20 @@ export function PlanScreen({
       <div className="my-3 flex items-center justify-between">
         <button
           onClick={() => setOffset((o) => o - 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(23,24,26,.08)] bg-surface text-base text-ink2"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-base text-ink2"
         >
           ‹
         </button>
         <span className="text-base font-semibold text-ink">{grid.label}</span>
         <button
           onClick={() => setOffset((o) => o + 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(23,24,26,.08)] bg-surface text-base text-ink2"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-base text-ink2"
         >
           ›
         </button>
       </div>
 
-      <div className="rounded-3xl bg-surface px-3 pb-4 pt-3.5 shadow-[0_1px_2px_rgba(23,24,26,.05)]">
+      <div className="rounded-3xl bg-surface px-3 pb-4 pt-3.5">
         <Calendar
           cells={grid.cells}
           activity={activity}
@@ -151,10 +151,10 @@ export function PlanScreen({
           <button
             key={t.id}
             onClick={() => router.push(`/routines/${t.id}/edit`)}
-            className="flex items-center gap-3 rounded-[18px] bg-surface p-[17px] text-left shadow-[0_1px_2px_rgba(23,24,26,.04)] active:bg-[#FAF9F7]"
+            className="flex items-center gap-3 rounded-[18px] bg-surface p-[17px] text-left active:bg-well"
           >
             <span className="flex-1 text-[15px] font-semibold text-ink">{t.name}</span>
-            <span className="text-base text-[#C6C3BC]">›</span>
+            <span className="text-base text-dim">›</span>
           </button>
         ))}
       </div>
@@ -165,11 +165,11 @@ export function PlanScreen({
         <div className="mt-5 flex flex-col gap-2">
           <button className={sheetRow} onClick={() => setSheet("pick")}>
             <span className="text-[15px] font-semibold text-ink">Add workout to schedule</span>
-            <span className="text-[15px] text-[#C6C3BC]">›</span>
+            <span className="text-[15px] text-dim">›</span>
           </button>
           <button className={sheetRow} onClick={() => createRoutineAction()}>
             <span className="text-[15px] font-semibold text-ink">Create new routine</span>
-            <span className="text-[15px] text-[#C6C3BC]">›</span>
+            <span className="text-[15px] text-dim">›</span>
           </button>
         </div>
       </Sheet>
@@ -191,7 +191,7 @@ export function PlanScreen({
               }}
             >
               <span className="text-[15px] font-semibold text-ink">{t.name}</span>
-              <span className="text-[15px] text-[#C6C3BC]">›</span>
+              <span className="text-[15px] text-dim">›</span>
             </button>
           ))}
         </div>
@@ -209,11 +209,11 @@ export function PlanScreen({
 
       {toast && (
         <div
-          className="fixed inset-x-4 bottom-[110px] z-[60] flex items-center gap-3 rounded-[17px] bg-ink px-[18px] py-[15px] shadow-[0_16px_34px_-14px_rgba(23,24,26,.5)]"
+          className="fixed inset-x-4 bottom-[110px] z-[60] flex items-center gap-3 rounded-[17px] bg-raised px-[18px] py-[15px] shadow-[0_0_0_1px_var(--color-hair),0_16px_34px_-14px_rgba(0,0,0,.8)]"
           style={{ animation: "toastIn .22s ease" }}
         >
           <div className="h-[7px] w-[7px] flex-none rounded-full bg-[#5FCB92]" />
-          <span className="flex-1 text-sm font-medium text-white">{toast}</span>
+          <span className="flex-1 text-sm font-medium text-ink">{toast}</span>
         </div>
       )}
     </div>

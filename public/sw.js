@@ -1,7 +1,7 @@
 // Minimal service worker: precache the app shell, network-first for navigations
 // (so authed pages stay fresh), cache-first for hashed static assets.
-const CACHE = "workout-tracker-v1";
-const SHELL = ["/login", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+const CACHE = "workout-tracker-v2";
+const SHELL = ["/login", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-mark.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
