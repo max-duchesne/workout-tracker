@@ -11,6 +11,7 @@ import { Calendar } from "@/components/Calendar";
 import { Sheet } from "@/components/Sheet";
 import { DaySheet, type DaySession } from "@/components/DaySheet";
 import { DoneSheet } from "@/components/DoneSheet";
+import { useSwipeToClose } from "@/components/useSwipeToClose";
 import { moveScheduledAction } from "@/app/actions";
 
 const SECTION = "text-[11px] font-semibold tracking-[0.14em] text-faint";
@@ -33,6 +34,11 @@ export function HomeScreen({
   const [expanded, setExpanded] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
+  const {
+    sheetRef: fullRef,
+    backdropRef: fullBackdropRef,
+    dragProps: fullDragProps,
+  } = useSwipeToClose(() => setFullOpen(false));
   const [offset, setOffset] = useState(0);
   const [pending, setPending] = useState<Pending | null>(null);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
@@ -221,12 +227,15 @@ export function HomeScreen({
       {fullOpen && (
         <>
           <div
+            ref={fullBackdropRef}
             onClick={() => setFullOpen(false)}
-            className="fixed inset-0 z-30 bg-black/60"
+            className="touch-none fixed inset-0 z-30 bg-black/60"
             style={{ animation: "fadeIn .18s ease" }}
           />
           <div
-            className="safe-bottom fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] bg-surface px-[18px] pb-6 pt-5 shadow-[0_-20px_50px_-20px_rgba(0,0,0,.7)]"
+            ref={fullRef}
+            {...fullDragProps}
+            className="safe-bottom touch-none select-none fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] bg-surface px-[18px] pb-6 pt-5 shadow-[0_-20px_50px_-20px_rgba(0,0,0,.7)]"
             style={{ animation: "sheetIn .28s cubic-bezier(.32,.72,0,1)" }}
           >
             <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-thumb" />
