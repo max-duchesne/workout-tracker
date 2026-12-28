@@ -7,11 +7,19 @@ import * as q from "@/db/queries";
 import type { LoggedSet } from "@/db/schema";
 import type { EditorExercise, SubmitWorkoutInput } from "@/lib/types";
 
+/** Tabs are preloaded and overlap in what they show, so refresh all of them on every save. */
+function revalidateTabs() {
+  revalidatePath("/");
+  revalidatePath("/history");
+  revalidatePath("/plan");
+}
+
 // ── Routines ────────────────────────────────────────────────
 
 export async function createRoutineAction() {
   const userId = await requireUserId();
   const routine = await q.createRoutine(userId);
+  revalidateTabs();
   redirect(`/routines/${routine.id}/edit`);
 }
 
@@ -25,16 +33,14 @@ export async function saveRoutineAction(input: {
     name: input.name,
     exercises: input.exercises,
   });
-  revalidatePath("/plan");
-  revalidatePath("/");
+  revalidateTabs();
   redirect("/plan");
 }
 
 export async function deleteRoutineAction(id: string) {
   const userId = await requireUserId();
   await q.deleteRoutine(userId, id);
-  revalidatePath("/plan");
-  revalidatePath("/");
+  revalidateTabs();
   redirect("/plan");
 }
 
@@ -43,24 +49,21 @@ export async function deleteRoutineAction(id: string) {
 export async function addScheduledAction(routineId: string, date: string) {
   const userId = await requireUserId();
   const ok = await q.addScheduled(userId, routineId, date);
-  revalidatePath("/plan");
-  revalidatePath("/");
+  revalidateTabs();
   return { ok };
 }
 
 export async function moveScheduledAction(fromDate: string, toDate: string) {
   const userId = await requireUserId();
   const ok = await q.moveScheduled(userId, fromDate, toDate);
-  revalidatePath("/plan");
-  revalidatePath("/");
+  revalidateTabs();
   return { ok };
 }
 
 export async function removeScheduledAction(date: string) {
   const userId = await requireUserId();
   await q.removeScheduled(userId, date);
-  revalidatePath("/plan");
-  revalidatePath("/");
+  revalidateTabs();
 }
 
 /** Save (or clear) a per-session "edit this session only" override. */
@@ -70,8 +73,7 @@ export async function saveSessionOverrideAction(input: {
 }) {
   const userId = await requireUserId();
   await q.setSessionOverride(userId, input.date, input.exercises);
-  revalidatePath("/plan");
-  revalidatePath("/");
+  revalidateTabs();
   redirect("/plan");
 }
 
@@ -107,7 +109,6 @@ export async function submitWorkoutAction(input: SubmitWorkoutInput) {
     exercises,
   });
 
-  revalidatePath("/");
-  revalidatePath("/history");
+  revalidateTabs();
   redirect("/");
 }
