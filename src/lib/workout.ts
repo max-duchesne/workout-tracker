@@ -7,6 +7,41 @@ export function abbrOf(name: string): string {
   return letter + num;
 }
 
+/**
+ * Calendar tags for a user's routines: `abbrOf`, unless two names would share a tag.
+ * Those get a second letter, the first that tells them apart: "Push day" and
+ * "Pull day" → "PS" and "PL".
+ */
+export function routineCodes(names: string[]): Map<string, string> {
+  const byTag = new Map<string, string[]>();
+  for (const name of new Set(names)) {
+    const tag = abbrOf(name);
+    byTag.set(tag, [...(byTag.get(tag) ?? []), name]);
+  }
+
+  const codes = new Map<string, string>();
+  for (const [tag, group] of byTag) {
+    if (group.length === 1) {
+      codes.set(group[0], tag);
+      continue;
+    }
+    const letters = group.map((n) => n.toUpperCase().replace(/[^A-Z]/g, ""));
+    const shortest = Math.min(...letters.map((l) => l.length));
+    let at = 1;
+    while (at < shortest && new Set(letters.map((l) => l[at])).size < group.length) at++;
+
+    const used = new Set<string>();
+    group.forEach((name, i) => {
+      // No single position separates them all: take each name's first unused letter.
+      const options = at < shortest ? letters[i][at] : letters[i].slice(1);
+      const second = [...options].find((c) => !used.has(c)) ?? "";
+      used.add(second);
+      codes.set(name, tag[0] + second + tag.slice(1));
+    });
+  }
+  return codes;
+}
+
 /** Convert a weight between units (rounded), matching the design. 1 lb = 0.4536 kg. */
 export function convWeight(v: number, from: Unit, to: Unit): number {
   if (from === to) return v;

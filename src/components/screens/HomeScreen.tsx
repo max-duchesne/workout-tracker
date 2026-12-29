@@ -1,34 +1,51 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { NextWorkout, ScheduleEntry } from "@/db/queries";
-import type { WorkoutLog } from "@/db/schema";
+import type { LogDetail, NextWorkout, ScheduleEntry } from "@/db/queries";
 import type { DayInfo } from "@/lib/calendar";
-import { diffDays, formatLong, formatShort, monthGridFromOffset, parseKey, weeksFromToday } from "@/lib/dates";
-import { abbrOf, totalSets } from "@/lib/workout";
+import {
+  addDaysKey,
+  diffDays,
+  formatLong,
+  formatShort,
+  monthGridFromOffset,
+  parseKey,
+  todayKey,
+  weeksFromToday,
+} from "@/lib/dates";
+import { totalSets } from "@/lib/workout";
 import { Calendar } from "@/components/Calendar";
 import { Sheet } from "@/components/Sheet";
 import { DaySheet, type DaySession } from "@/components/DaySheet";
 import { DoneSheet } from "@/components/DoneSheet";
 import { useSwipeToClose } from "@/components/useSwipeToClose";
-import { moveScheduledAction } from "@/app/actions";
+import { addScheduledAction, moveScheduledAction, resetSessionAction } from "@/app/actions";
 
-const SECTION = "text-[11px] font-semibold tracking-[0.14em] text-faint";
+const SECTION = "text-[13px] font-semibold tracking-[0.1em] text-faint";
+const DAY_TAKEN = "That day already has a session";
+const SAVE_FAILED = "Couldn’t save. Try again.";
+
+type RoutineRef = { id: string; name: string };
 type Pending = { routineId: string; routineName: string; fromDate: string };
 
 export function HomeScreen({
   today,
   todayLong,
   next,
+  routines,
   schedule,
   logs,
+  recentLogs,
 }: {
   today: string;
   todayLong: string;
   next: NextWorkout | null;
-  schedule: ScheduleEntry[];
-  logs: WorkoutLog[];
+  routines: RoutineRef[];
+  schedule: Array<ScheduleEntry & { code: string }>;
+  logs: Array<{ date: string; routineName: string; code: string }>;
+  recentLogs: LogDetail[];
 }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
@@ -42,15 +59,22 @@ export function HomeScreen({
   const [offset, setOffset] = useState(0);
   const [pending, setPending] = useState<Pending | null>(null);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
+  const [addDate, setAddDate] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [doneDate, setDoneDate] = useState<string | null>(null);
+  const [olderLogs, setOlderLogs] = useState<Record<string, LogDetail>>({});
+  const [failedDate, setFailedDate] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const scheduleByDate = new Map(schedule.map((s) => [s.date, s]));
   const logByDate = new Map(logs.map((l) => [l.date, l]));
   const activity: Record<string, DayInfo> = {};
   for (const s of schedule)
-    activity[s.date] = { kind: "plan", abbr: abbrOf(s.routineName), hasOverride: s.hasOverride };
-  for (const l of logs) activity[l.date] = { kind: "log", abbr: abbrOf(l.routineName) };
+    activity[s.date] = { kind: "plan", abbr: s.code, hasOverride: s.hasOverride };
+  for (const l of logs) activity[l.date] = { kind: "log", abbr: l.code };
+
+  const manyRoutines = routines.length > 6; // more than fits: the list scrolls
+  const detailOf = (key: string) => recentLogs.find((l) => l.date === key) ?? olderLogs[key];
 
   const weekCells = weeksFromToday(2, today).map((k) => ({ key: k, day: parseKey(k).d }));
   const grid = monthGridFromOffset(offset, today);
@@ -65,7 +89,19 @@ export function HomeScreen({
         : formatShort(next.date).toUpperCase();
   const setCount = next ? totalSets(next.exercises) : 0;
   const preview = next ? (expanded ? next.exercises : next.exercises.slice(0, 3)) : [];
-  const startCta = next ? `Start ${next.routineName}` : "Start workout";
+  const startCta = next
+    ? `Start ${next.routineName}`
+    : routines.length > 0
+      ? "Add workout"
+      : "Create a routine";
+
+  function onStart() {
+    if (next) return setStartOpen(true);
+    if (routines.length === 0) return router.push("/plan");
+    let free = today;
+    while (activity[free]) free = addDaysKey(free, 1);
+    setAddDate(free);
+  }
 
   function flash(msg: string) {
     setToast(msg);
@@ -77,17 +113,58 @@ export function HomeScreen({
     const res = await moveScheduledAction(pending.fromDate, key);
     if (res.ok) {
       setPending(null);
-      router.refresh();
       flash(`${pending.routineName} → ${formatLong(key)}`);
     } else {
-      flash("That day already has a session");
+      flash(DAY_TAKEN);
+    }
+  }
+
+  async function add(routine: RoutineRef, key: string) {
+    setAdding(true);
+    try {
+      const res = await addScheduledAction(routine.id, key);
+      setAddDate(null);
+      flash(res.ok ? `${routine.name} → ${formatLong(key)}` : DAY_TAKEN);
+    } catch {
+      flash(SAVE_FAILED);
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function reset(session: DaySession) {
+    try {
+      await resetSessionAction(session.date);
+      setSheetDate(null);
+      flash(`${session.routineName} reset to plan`);
+    } catch {
+      flash(SAVE_FAILED);
+    }
+  }
+
+  async function loadOlderLog(key: string) {
+    setFailedDate(null);
+    try {
+      const res = await fetch(`/api/logs/${key}`);
+      if (!res.ok) throw new Error(`Status ${res.status}`);
+      const detail: LogDetail = await res.json();
+      setOlderLogs((prev) => ({ ...prev, [key]: detail }));
+    } catch {
+      setFailedDate(key);
     }
   }
 
   function onDayTap(key: string) {
     if (pending) return void place(key);
-    if (logByDate.has(key)) return void setDoneDate(key);
-    if (scheduleByDate.has(key)) setSheetDate(key);
+    if (logByDate.has(key)) {
+      setDoneDate(key);
+      if (!detailOf(key)) void loadOlderLog(key);
+      return;
+    }
+    if (scheduleByDate.has(key)) return setSheetDate(key);
+    // Past days can't be planned. The server's date can run ahead of the phone's,
+    // so go by whichever is earlier.
+    if (key >= today || key >= todayKey()) setAddDate(key);
   }
 
   function onMoveStart(session: DaySession) {
@@ -96,7 +173,7 @@ export function HomeScreen({
   }
 
   return (
-    <div className="safe-top flex min-h-dvh flex-col justify-between gap-4 px-5 pb-[104px]">
+    <div className="safe-top flex min-h-dvh flex-col justify-between gap-3 px-5 pb-[max(calc(env(safe-area-inset-bottom)+8px),22px)]">
       <div className="pt-2">
         <div className={SECTION}>TODAY</div>
         <div className="mt-2 text-[26px] font-bold leading-tight tracking-tight text-ink">
@@ -169,7 +246,18 @@ export function HomeScreen({
       )}
 
       <div>
-        <div className={`${SECTION} mb-2.5`}>UPCOMING WORKOUTS</div>
+        <div className="mb-2.5 flex h-[30px] items-center justify-between">
+          <div className={SECTION}>UPCOMING WORKOUTS</div>
+          {/* `after` widens the tap area without making the button look bigger. */}
+          <Link
+            href="/plan"
+            prefetch={true}
+            aria-label="Edit plan"
+            className="relative flex h-[30px] items-center rounded-full bg-raised px-3.5 text-[13px] font-semibold text-ink2 after:absolute after:-inset-x-2 after:-inset-y-[7px] active:bg-raised-press"
+          >
+            Edit
+          </Link>
+        </div>
         <div className="rounded-3xl bg-surface px-3 pb-3 pt-3.5">
           <Calendar
             cells={weekCells}
@@ -193,7 +281,7 @@ export function HomeScreen({
       </div>
 
       <button
-        onClick={() => (next ? setStartOpen(true) : router.push("/plan"))}
+        onClick={onStart}
         className="flex h-[60px] flex-none items-center justify-center rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white shadow-[0_10px_22px_-12px_rgba(47,125,87,.75)] transition-opacity active:opacity-85"
       >
         {startCta}
@@ -288,9 +376,48 @@ export function HomeScreen({
         session={sheetDate ? (scheduleByDate.get(sheetDate) as DaySession) : null}
         onClose={() => setSheetDate(null)}
         onMoveStart={onMoveStart}
+        onReset={reset}
       />
+
+      {/* Add sheet: pick a routine for the tapped day */}
+      <Sheet open={!!addDate} onClose={() => setAddDate(null)}>
+        {addDate && (
+          <>
+            <div className="text-[21px] font-bold tracking-tight text-ink">Add workout</div>
+            <div className="mt-2 text-[13px] text-muted">{formatLong(addDate)}</div>
+            <div
+              data-sheet-scroll={manyRoutines || undefined}
+              className={`mt-5 flex flex-col gap-2 ${manyRoutines ? "max-h-[50dvh] touch-pan-y overflow-y-auto overscroll-contain" : ""}`}
+            >
+              {routines.map((r) => (
+                <button
+                  key={r.id}
+                  onClick={() => add(r, addDate)}
+                  disabled={adding}
+                  className="flex h-[54px] flex-none items-center rounded-[18px] bg-raised px-[18px] text-left text-[15px] font-semibold text-ink active:bg-raised-press disabled:opacity-60"
+                >
+                  <span className="truncate">{r.name}</span>
+                </button>
+              ))}
+              {routines.length === 0 && (
+                <Link
+                  href="/plan"
+                  className="flex h-[54px] flex-none items-center justify-between rounded-[18px] bg-raised px-[18px] text-[15px] font-semibold text-ink active:bg-raised-press"
+                >
+                  Create a routine first
+                  <span className="text-dim">›</span>
+                </Link>
+              )}
+            </div>
+          </>
+        )}
+      </Sheet>
+
       <DoneSheet
         log={doneDate ? (logByDate.get(doneDate) ?? null) : null}
+        detail={doneDate ? detailOf(doneDate) : undefined}
+        failed={failedDate !== null && failedDate === doneDate}
+        onRetry={() => doneDate && loadOlderLog(doneDate)}
         onClose={() => setDoneDate(null)}
       />
 

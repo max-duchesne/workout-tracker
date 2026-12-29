@@ -7,10 +7,9 @@ import * as q from "@/db/queries";
 import type { LoggedSet } from "@/db/schema";
 import type { EditorExercise, SubmitWorkoutInput } from "@/lib/types";
 
-/** Tabs are preloaded and overlap in what they show, so refresh all of them on every save. */
-function revalidateTabs() {
+/** Home and Edit plan preload each other and share data, so refresh both on every save. */
+function revalidateScreens() {
   revalidatePath("/");
-  revalidatePath("/history");
   revalidatePath("/plan");
 }
 
@@ -19,7 +18,7 @@ function revalidateTabs() {
 export async function createRoutineAction() {
   const userId = await requireUserId();
   const routine = await q.createRoutine(userId);
-  revalidateTabs();
+  revalidateScreens();
   redirect(`/routines/${routine.id}/edit`);
 }
 
@@ -33,14 +32,14 @@ export async function saveRoutineAction(input: {
     name: input.name,
     exercises: input.exercises,
   });
-  revalidateTabs();
+  revalidateScreens();
   redirect("/plan");
 }
 
 export async function deleteRoutineAction(id: string) {
   const userId = await requireUserId();
   await q.deleteRoutine(userId, id);
-  revalidateTabs();
+  revalidateScreens();
   redirect("/plan");
 }
 
@@ -49,32 +48,39 @@ export async function deleteRoutineAction(id: string) {
 export async function addScheduledAction(routineId: string, date: string) {
   const userId = await requireUserId();
   const ok = await q.addScheduled(userId, routineId, date);
-  revalidateTabs();
+  revalidateScreens();
   return { ok };
 }
 
 export async function moveScheduledAction(fromDate: string, toDate: string) {
   const userId = await requireUserId();
   const ok = await q.moveScheduled(userId, fromDate, toDate);
-  revalidateTabs();
+  revalidateScreens();
   return { ok };
 }
 
 export async function removeScheduledAction(date: string) {
   const userId = await requireUserId();
   await q.removeScheduled(userId, date);
-  revalidateTabs();
+  revalidateScreens();
 }
 
-/** Save (or clear) a per-session "edit this session only" override. */
+/** Save an "edit this session only" override. */
 export async function saveSessionOverrideAction(input: {
   date: string;
-  exercises: EditorExercise[] | null;
+  exercises: EditorExercise[];
 }) {
   const userId = await requireUserId();
   await q.setSessionOverride(userId, input.date, input.exercises);
-  revalidateTabs();
-  redirect("/plan");
+  revalidateScreens();
+  redirect("/");
+}
+
+/** Drop a session's override, so it follows its routine again. */
+export async function resetSessionAction(date: string) {
+  const userId = await requireUserId();
+  await q.setSessionOverride(userId, date, null);
+  revalidateScreens();
 }
 
 // ── Workout logging ─────────────────────────────────────────
@@ -109,6 +115,6 @@ export async function submitWorkoutAction(input: SubmitWorkoutInput) {
     exercises,
   });
 
-  revalidateTabs();
+  revalidateScreens();
   redirect("/");
 }

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUserId } from "@/lib/session";
-import { getRoutine } from "@/db/queries";
+import { countUpcoming, getRoutine } from "@/db/queries";
+import { todayKey } from "@/lib/dates";
 import { RoutineEditor } from "@/components/screens/RoutineEditor";
 
 export default async function EditRoutinePage({
@@ -10,7 +11,10 @@ export default async function EditRoutinePage({
 }) {
   const { id } = await params;
   const userId = await requireUserId();
-  const routine = await getRoutine(userId, id);
+  const [routine, upcoming] = await Promise.all([
+    getRoutine(userId, id),
+    countUpcoming(userId, id, todayKey()),
+  ]);
   if (!routine) notFound();
 
   return (
@@ -20,6 +24,7 @@ export default async function EditRoutinePage({
       editableName
       initialName={routine.name}
       initialExercises={routine.exercises}
+      upcoming={upcoming}
     />
   );
 }

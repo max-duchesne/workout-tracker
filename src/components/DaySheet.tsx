@@ -19,10 +19,12 @@ export function DaySheet({
   session,
   onClose,
   onMoveStart,
+  onReset,
 }: {
   session: DaySession | null;
   onClose: () => void;
   onMoveStart: (session: DaySession) => void;
+  onReset: (session: DaySession) => void;
 }) {
   const router = useRouter();
   return (
@@ -48,6 +50,11 @@ export function DaySheet({
               <span className="text-[15px] font-semibold text-ink">Edit this session only</span>
               <span className="text-[15px] text-dim">›</span>
             </button>
+            {session.hasOverride && (
+              <button className={row} onClick={() => onReset(session)}>
+                <span className="text-[15px] font-semibold text-ink">Reset to plan</span>
+              </button>
+            )}
             <button
               className={row}
               onClick={() => router.push(`/routines/${session.routineId}/edit`)}

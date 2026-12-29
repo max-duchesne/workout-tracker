@@ -21,7 +21,8 @@ type Drag = {
 /**
  * Swipe-down-to-close for bottom sheets. Attach `sheetRef` and `backdropRef`, and
  * spread `dragProps` on the area that should respond to the swipe. That area needs
- * `touch-none`, or the browser scrolls the page behind instead.
+ * `touch-none`, or the browser scrolls the page behind instead. Mark a scrolling list
+ * inside it with `data-sheet-scroll` so dragging there scrolls rather than closes.
  */
 export function useSwipeToClose(onClose: () => void) {
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -48,6 +49,7 @@ export function useSwipeToClose(onClose: () => void) {
   function onPointerDown(e: PointerEvent<HTMLElement>) {
     if (!e.isPrimary || e.button !== 0) return;
     swallowClick.current = false;
+    if (e.target instanceof Element && e.target.closest("[data-sheet-scroll]")) return;
     drag.current = {
       id: e.pointerId,
       startX: e.clientX,

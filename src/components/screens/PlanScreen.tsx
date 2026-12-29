@@ -1,221 +1,60 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import type { ScheduleEntry } from "@/db/queries";
-import type { WorkoutLog } from "@/db/schema";
-import type { DayInfo } from "@/lib/calendar";
-import { formatLong, monthGridFromOffset } from "@/lib/dates";
-import { abbrOf } from "@/lib/workout";
-import { Calendar } from "@/components/Calendar";
-import { Sheet } from "@/components/Sheet";
-import { DaySheet, type DaySession } from "@/components/DaySheet";
-import { DoneSheet } from "@/components/DoneSheet";
-import { addScheduledAction, createRoutineAction, moveScheduledAction } from "@/app/actions";
+import { useTransition } from "react";
+import Link from "next/link";
+import { createRoutineAction } from "@/app/actions";
 
-type RoutineRef = { id: string; name: string };
-type Pending =
-  | { mode: "add"; routineId: string; routineName: string }
-  | { mode: "move"; routineId: string; routineName: string; fromDate: string };
+type RoutineSummary = { id: string; name: string; exerciseCount: number; setCount: number };
 
-const sheetRow =
-  "flex h-[54px] items-center justify-between rounded-[18px] bg-raised px-[18px] active:bg-raised-press";
+function summary({ exerciseCount: e, setCount: s }: RoutineSummary): string {
+  if (e === 0) return "No exercises yet";
+  return `${e} exercise${e === 1 ? "" : "s"} · ${s} set${s === 1 ? "" : "s"}`;
+}
 
-export function PlanScreen({
-  today,
-  routines,
-  schedule,
-  logs,
-}: {
-  today: string;
-  routines: RoutineRef[];
-  schedule: ScheduleEntry[];
-  logs: WorkoutLog[];
-}) {
-  const router = useRouter();
-  const [offset, setOffset] = useState(0);
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [sheet, setSheet] = useState<"add" | "pick" | null>(null);
-  const [sheetDate, setSheetDate] = useState<string | null>(null);
-  const [doneDate, setDoneDate] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-
-  const scheduleByDate = new Map(schedule.map((s) => [s.date, s]));
-  const logByDate = new Map(logs.map((l) => [l.date, l]));
-  const activity: Record<string, DayInfo> = {};
-  for (const s of schedule)
-    activity[s.date] = { kind: "plan", abbr: abbrOf(s.routineName), hasOverride: s.hasOverride };
-  for (const l of logs) activity[l.date] = { kind: "log", abbr: abbrOf(l.routineName) };
-
-  const grid = monthGridFromOffset(offset, today);
-
-  function flash(msg: string) {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2600);
-  }
-
-  async function place(key: string) {
-    if (!pending) return;
-    const res =
-      pending.mode === "add"
-        ? await addScheduledAction(pending.routineId, key)
-        : await moveScheduledAction(pending.fromDate, key);
-    if (res.ok) {
-      setPending(null);
-      router.refresh();
-      flash(`${pending.routineName} → ${formatLong(key)}`);
-    } else {
-      flash("That day already has a session");
-    }
-  }
-
-  function onDayTap(key: string) {
-    if (pending) return void place(key);
-    if (logByDate.has(key)) return void setDoneDate(key);
-    if (scheduleByDate.has(key)) setSheetDate(key);
-  }
-
-  function onMoveStart(session: DaySession) {
-    setPending({
-      mode: "move",
-      routineId: session.routineId,
-      routineName: session.routineName,
-      fromDate: session.date,
-    });
-    setSheetDate(null);
-  }
+export function PlanScreen({ routines }: { routines: RoutineSummary[] }) {
+  const [creating, startCreating] = useTransition();
 
   return (
-    <div className="safe-top px-5 pb-[104px]">
-      <div className="flex items-start justify-between gap-3 pt-2">
-        <h1 className="text-[27px] font-bold tracking-tight text-ink">Workout plan</h1>
-        <button
-          onClick={() => setSheet("add")}
-          className="flex h-[38px] flex-none items-center gap-1.5 rounded-full bg-accent px-4 active:opacity-85"
-        >
-          <span className="text-[15px] font-medium text-white">+</span>
-          <span className="text-[13px] font-semibold text-white">Add</span>
-        </button>
-      </div>
+    <div className="safe-top px-5 pb-10">
+      <Link
+        href="/"
+        replace
+        prefetch={true}
+        className="mb-4 mt-2 inline-flex items-center gap-1.5"
+      >
+        <span className="text-[17px] text-accent-ink">‹</span>
+        <span className="text-sm font-semibold text-accent-ink">Home</span>
+      </Link>
 
-      {pending && (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-accent-soft px-[15px] py-[13px]">
-          <span className="flex-1 text-[13px] font-medium leading-snug text-accent-ink">
-            Tap a day to {pending.mode === "move" ? "move" : "add"} {pending.routineName}
-          </span>
-          <button
-            onClick={() => setPending(null)}
-            className="flex-none text-[13px] font-semibold text-accent-ink underline"
-          >
-            Cancel
-          </button>
-        </div>
-      )}
+      <h1 className="text-[27px] font-bold tracking-tight text-ink">Edit plan</h1>
 
-      <div className="my-3 flex items-center justify-between">
-        <button
-          onClick={() => setOffset((o) => o - 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-base text-ink2"
-        >
-          ‹
-        </button>
-        <span className="text-base font-semibold text-ink">{grid.label}</span>
-        <button
-          onClick={() => setOffset((o) => o + 1)}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-base text-ink2"
-        >
-          ›
-        </button>
-      </div>
-
-      <div className="rounded-3xl bg-surface px-3 pb-4 pt-3.5">
-        <Calendar
-          cells={grid.cells}
-          activity={activity}
-          today={today}
-          picking={!!pending}
-          onDayTap={onDayTap}
-        />
-      </div>
-
-      <div className="mb-2.5 mt-6 text-[11px] font-semibold tracking-[0.12em] text-faint">
-        ROUTINES
-      </div>
-      <div className="flex flex-col gap-2 pb-2">
+      <div className="mt-5 flex flex-col gap-2">
         {routines.length === 0 && (
-          <div className="py-2 text-center text-[13px] text-faint">
-            No routines yet. Tap Add → Create new routine.
-          </div>
+          <div className="py-2 text-center text-[13px] text-faint">No routines yet.</div>
         )}
-        {routines.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => router.push(`/routines/${t.id}/edit`)}
-            className="flex items-center gap-3 rounded-[18px] bg-surface p-[17px] text-left active:bg-well"
+        {routines.map((r) => (
+          <Link
+            key={r.id}
+            href={`/routines/${r.id}/edit`}
+            className="flex items-center gap-3 rounded-[18px] bg-surface px-[17px] py-[15px] active:bg-well"
           >
-            <span className="flex-1 text-[15px] font-semibold text-ink">{t.name}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold text-ink">{r.name}</span>
+              <span className="mt-1 block text-xs font-medium text-muted">{summary(r)}</span>
+            </span>
             <span className="text-base text-dim">›</span>
-          </button>
+          </Link>
         ))}
-      </div>
-
-      {/* Add sheet */}
-      <Sheet open={sheet === "add"} onClose={() => setSheet(null)}>
-        <div className="text-[21px] font-bold tracking-tight text-ink">Add</div>
-        <div className="mt-5 flex flex-col gap-2">
-          <button className={sheetRow} onClick={() => setSheet("pick")}>
-            <span className="text-[15px] font-semibold text-ink">Add workout to schedule</span>
-            <span className="text-[15px] text-dim">›</span>
-          </button>
-          <button className={sheetRow} onClick={() => createRoutineAction()}>
-            <span className="text-[15px] font-semibold text-ink">Create new routine</span>
-            <span className="text-[15px] text-dim">›</span>
-          </button>
-        </div>
-      </Sheet>
-
-      {/* Pick routine sheet */}
-      <Sheet open={sheet === "pick"} onClose={() => setSheet(null)}>
-        <div className="text-[21px] font-bold tracking-tight text-ink">Add workout to schedule</div>
-        <div className="mt-5 flex flex-col gap-2">
-          {routines.length === 0 && (
-            <div className="py-2 text-center text-[13px] text-faint">Create a routine first.</div>
-          )}
-          {routines.map((t) => (
-            <button
-              key={t.id}
-              className={sheetRow}
-              onClick={() => {
-                setPending({ mode: "add", routineId: t.id, routineName: t.name });
-                setSheet(null);
-              }}
-            >
-              <span className="text-[15px] font-semibold text-ink">{t.name}</span>
-              <span className="text-[15px] text-dim">›</span>
-            </button>
-          ))}
-        </div>
-      </Sheet>
-
-      <DaySheet
-        session={sheetDate ? (scheduleByDate.get(sheetDate) as DaySession) : null}
-        onClose={() => setSheetDate(null)}
-        onMoveStart={onMoveStart}
-      />
-      <DoneSheet
-        log={doneDate ? (logByDate.get(doneDate) ?? null) : null}
-        onClose={() => setDoneDate(null)}
-      />
-
-      {toast && (
-        <div
-          className="fixed inset-x-4 bottom-[110px] z-[60] flex items-center gap-3 rounded-[17px] bg-raised px-[18px] py-[15px] shadow-[0_0_0_1px_var(--color-hair),0_16px_34px_-14px_rgba(0,0,0,.8)]"
-          style={{ animation: "toastIn .22s ease" }}
+        <button
+          onClick={() => startCreating(() => createRoutineAction())}
+          disabled={creating}
+          className="mt-1 flex h-[52px] items-center justify-center rounded-full border-[1.5px] border-dashed border-hair active:bg-surface disabled:opacity-60"
         >
-          <div className="h-[7px] w-[7px] flex-none rounded-full bg-[#5FCB92]" />
-          <span className="flex-1 text-sm font-medium text-ink">{toast}</span>
-        </div>
-      )}
+          <span className="text-[15px] font-semibold text-muted">
+            {creating ? "Creating…" : "+ New routine"}
+          </span>
+        </button>
+      </div>
     </div>
   );
 }

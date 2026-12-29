@@ -15,7 +15,7 @@ export function Calendar({
   activity: Record<string, DayInfo>;
   today: string;
   picking?: boolean;
-  onDayTap?: (key: string) => void;
+  onDayTap: (key: string) => void;
   cellHeight?: number;
 }) {
   return (
@@ -35,17 +35,17 @@ export function Calendar({
           if (!c) return <div key={i} style={{ height: cellHeight }} />;
           const info = activity[c.key];
           const col = dayColors(info, c.key === today, picking);
-          const tappable = !!onDayTap && (picking || !!info);
           return (
             <div
               key={i}
-              onClick={tappable ? () => onDayTap!(c.key) : undefined}
+              data-day={c.key}
+              onClick={() => onDayTap(c.key)}
               className="flex flex-col items-center justify-center gap-0.5 rounded-[13px]"
               style={{
                 height: cellHeight,
                 background: col.bg,
                 boxShadow: col.ring,
-                cursor: tappable ? "pointer" : "default",
+                cursor: "pointer",
               }}
             >
               <span

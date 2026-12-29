@@ -1,6 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, lt, notInArray, sql } from "drizzle-orm";
-import { abbrOf } from "@/lib/workout";
+import { and, asc, count, desc, eq, gte, lt, notInArray, sql } from "drizzle-orm";
 import { getDb } from "./index";
 import {
   exercises,
@@ -129,36 +128,54 @@ export type ScheduleEntry = {
   hasOverride: boolean;
 };
 
-/** Scheduled sessions in [fromKey, toKey], joined with routine name. */
-export async function getSchedule(
-  userId: string,
-  fromKey: string,
-  toKey: string,
-): Promise<ScheduleEntry[]> {
+/** Days that already have a completed workout, for excluding them in a `where`. */
+function loggedDates(userId: string) {
+  return getDb()
+    .select({ date: workoutLogs.date })
+    .from(workoutLogs)
+    .where(eq(workoutLogs.userId, userId));
+}
+
+/** Every scheduled day that hasn't been completed, joined with routine name. */
+export async function getSchedule(userId: string): Promise<ScheduleEntry[]> {
   const db = getDb();
-  const rows = await db
+  return db
     .select({
       date: scheduledSessions.date,
       routineId: scheduledSessions.routineId,
       routineName: routines.name,
-      custom: scheduledSessions.customExercises,
+      hasOverride: sql<boolean>`${scheduledSessions.customExercises} is not null`,
     })
     .from(scheduledSessions)
     .innerJoin(routines, eq(scheduledSessions.routineId, routines.id))
     .where(
       and(
         eq(scheduledSessions.userId, userId),
-        gte(scheduledSessions.date, fromKey),
-        lt(scheduledSessions.date, toKey),
+        notInArray(scheduledSessions.date, loggedDates(userId)),
       ),
     )
     .orderBy(asc(scheduledSessions.date));
-  return rows.map((r) => ({
-    date: r.date,
-    routineId: r.routineId,
-    routineName: r.routineName,
-    hasOverride: r.custom !== null,
-  }));
+}
+
+/** How many uncompleted days from `today` on use this routine. */
+export async function countUpcoming(
+  userId: string,
+  routineId: string,
+  today: string,
+): Promise<number> {
+  const db = getDb();
+  const [row] = await db
+    .select({ n: count() })
+    .from(scheduledSessions)
+    .where(
+      and(
+        eq(scheduledSessions.userId, userId),
+        eq(scheduledSessions.routineId, routineId),
+        gte(scheduledSessions.date, today),
+        notInArray(scheduledSessions.date, loggedDates(userId)),
+      ),
+    );
+  return row.n;
 }
 
 /** The scheduled session on a given day, with the effective exercise list. */
@@ -251,68 +268,58 @@ async function isDayTaken(userId: string, date: string): Promise<boolean> {
 
 export type LogSummary = {
   date: string;
+  routineId: string | null;
   routineName: string;
-  exerciseCount: number;
 };
 
-export async function getLogs(userId: string, fromKey: string, toKey: string): Promise<LogSummary[]> {
-  const db = getDb();
-  const rows = await db
-    .select({ date: workoutLogs.date, routineName: workoutLogs.routineName, exercises: workoutLogs.exercises })
-    .from(workoutLogs)
-    .where(and(eq(workoutLogs.userId, userId), gte(workoutLogs.date, fromKey), lt(workoutLogs.date, toKey)))
-    .orderBy(desc(workoutLogs.date));
-  return rows.map((r) => ({
-    date: r.date,
-    routineName: r.routineName,
-    exerciseCount: r.exercises.length,
-  }));
-}
-
-export type DayActivity = { kind: "log" | "plan"; abbr: string; hasOverride: boolean };
-
-/** Combined per-day activity for calendars in [fromKey, toKey]. Logged days win. */
-export async function getActivityMap(
-  userId: string,
-  fromKey: string,
-  toKey: string,
-): Promise<Record<string, DayActivity>> {
-  const [sched, logs] = await Promise.all([
-    getSchedule(userId, fromKey, toKey),
-    getLogs(userId, fromKey, toKey),
-  ]);
-  const map: Record<string, DayActivity> = {};
-  for (const s of sched) {
-    map[s.date] = { kind: "plan", abbr: abbrOf(s.routineName), hasOverride: s.hasOverride };
-  }
-  for (const l of logs) {
-    map[l.date] = { kind: "log", abbr: abbrOf(l.routineName), hasOverride: false };
-  }
-  return map;
-}
-
-/** Full log rows in a range (for calendars + the completed-session popup). */
-export async function getWorkoutLogsInRange(
-  userId: string,
-  fromKey: string,
-  toKey: string,
-): Promise<WorkoutLog[]> {
+/** Every completed workout, without its exercises: small enough to send them all. */
+export async function getLogs(userId: string): Promise<LogSummary[]> {
   const db = getDb();
   return db
-    .select()
+    .select({
+      date: workoutLogs.date,
+      routineId: workoutLogs.routineId,
+      routineName: workoutLogs.routineName,
+    })
     .from(workoutLogs)
-    .where(and(eq(workoutLogs.userId, userId), gte(workoutLogs.date, fromKey), lt(workoutLogs.date, toKey)))
+    .where(eq(workoutLogs.userId, userId))
     .orderBy(desc(workoutLogs.date));
 }
 
-export async function getLogByDate(userId: string, date: string) {
+export type LogDetail = {
+  date: string;
+  minutes: number | null;
+  exercises: LoggedExercise[];
+};
+
+function toDetail(log: WorkoutLog): LogDetail {
+  return {
+    date: log.date,
+    minutes: log.startedAt
+      ? Math.max(1, Math.round((log.completedAt.getTime() - log.startedAt.getTime()) / 60000))
+      : null,
+    exercises: log.exercises,
+  };
+}
+
+/** Completed workouts from `fromKey` on, with their exercises. */
+export async function getLogDetailsSince(userId: string, fromKey: string): Promise<LogDetail[]> {
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(workoutLogs)
+    .where(and(eq(workoutLogs.userId, userId), gte(workoutLogs.date, fromKey)));
+  return rows.map(toDetail);
+}
+
+export async function getLogDetail(userId: string, date: string): Promise<LogDetail | null> {
   const db = getDb();
   const [row] = await db
     .select()
     .from(workoutLogs)
     .where(and(eq(workoutLogs.userId, userId), eq(workoutLogs.date, date)))
     .limit(1);
-  return row ?? null;
+  return row ? toDetail(row) : null;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -330,10 +337,6 @@ export type NextWorkout = {
 /** Earliest scheduled day on/after `today` that hasn't been logged yet. */
 export async function getNextWorkout(userId: string, today: string): Promise<NextWorkout | null> {
   const db = getDb();
-  const loggedDates = db
-    .select({ date: workoutLogs.date })
-    .from(workoutLogs)
-    .where(eq(workoutLogs.userId, userId));
   const [row] = await db
     .select({
       date: scheduledSessions.date,
@@ -348,7 +351,7 @@ export async function getNextWorkout(userId: string, today: string): Promise<Nex
       and(
         eq(scheduledSessions.userId, userId),
         gte(scheduledSessions.date, today),
-        notInArray(scheduledSessions.date, loggedDates),
+        notInArray(scheduledSessions.date, loggedDates(userId)),
       ),
     )
     .orderBy(asc(scheduledSessions.date))

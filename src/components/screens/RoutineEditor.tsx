@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import type { RoutineExercise, Unit } from "@/db/schema";
 import type { EditorExercise } from "@/lib/types";
 import { convWeight, nextCode } from "@/lib/workout";
-import { saveRoutineAction, saveSessionOverrideAction } from "@/app/actions";
+import { Sheet } from "@/components/Sheet";
+import { deleteRoutineAction, saveRoutineAction, saveSessionOverrideAction } from "@/app/actions";
 
 type Row = {
   key: string;
@@ -48,6 +49,7 @@ export function RoutineEditor({
   initialName,
   titleText,
   initialExercises,
+  upcoming = 0,
 }: {
   mode: "routine" | "session";
   routineId?: string;
@@ -56,11 +58,15 @@ export function RoutineEditor({
   initialName: string;
   titleText?: string;
   initialExercises: RoutineExercise[];
+  /** Scheduled days that deleting this routine would remove. */
+  upcoming?: number;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [rows, setRows] = useState<Row[]>(toRows(initialExercises));
   const [saving, setSaving] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   function patch(key: string, next: Partial<Row>) {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...next } : r)));
@@ -103,6 +109,16 @@ export function RoutineEditor({
     }
   }
 
+  async function remove() {
+    if (!routineId) return;
+    setDeleting(true);
+    try {
+      await deleteRoutineAction(routineId);
+    } catch {
+      setDeleting(false); // e.g. offline: let them try again
+    }
+  }
+
   const unitPill = (r: Row, u: Unit) => (
     <button
       onClick={() => setUnit(r.key, u)}
@@ -121,11 +137,13 @@ export function RoutineEditor({
   return (
     <div className="safe-top min-h-dvh px-5 pb-3">
       <button
-        onClick={() => router.push("/plan")}
+        onClick={() => router.push(mode === "session" ? "/" : "/plan")}
         className="mb-4 mt-2 flex items-center gap-1.5"
       >
         <span className="text-[17px] text-accent-ink">‹</span>
-        <span className="text-sm font-semibold text-accent-ink">Workout plan</span>
+        <span className="text-sm font-semibold text-accent-ink">
+          {mode === "session" ? "Home" : "Edit plan"}
+        </span>
       </button>
 
       {editableName ? (
@@ -214,7 +232,42 @@ export function RoutineEditor({
         >
           {saving ? "Saving…" : "Confirm changes"}
         </button>
+
+        {mode === "routine" && (
+          <button
+            onClick={() => setDeleteOpen(true)}
+            className="mb-4 flex h-11 items-center justify-center rounded-full text-[15px] font-semibold text-danger active:bg-danger-soft"
+          >
+            Delete routine
+          </button>
+        )}
       </div>
+
+      <Sheet open={deleteOpen} onClose={() => setDeleteOpen(false)}>
+        <div className="text-center text-[21px] font-bold tracking-tight text-ink">
+          Delete {initialName}?
+        </div>
+        <div className="mt-2 text-center text-sm font-medium text-muted">
+          {upcoming > 0 &&
+            `This also removes ${upcoming} upcoming workout${upcoming === 1 ? "" : "s"} from your schedule. `}
+          Past workouts stay in your history.
+        </div>
+        <div className="mt-6 flex flex-col gap-2.5">
+          <button
+            onClick={remove}
+            disabled={deleting}
+            className="flex h-14 items-center justify-center rounded-full border border-danger-line bg-surface text-[17px] font-semibold text-danger active:bg-danger-soft disabled:opacity-60"
+          >
+            {deleting ? "Deleting…" : "Delete"}
+          </button>
+          <button
+            onClick={() => setDeleteOpen(false)}
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
+          >
+            Cancel
+          </button>
+        </div>
+      </Sheet>
     </div>
   );
 }
