@@ -44,7 +44,7 @@ export function DoneSheet({
             <span className="flex-1" />
             <button
               onClick={onClose}
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-raised text-[15px] text-muted"
+              className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-raised text-[15px] text-muted pressed:bg-raised-press"
             >
               ×
             </button>
@@ -64,7 +64,7 @@ export function DoneSheet({
               <div className="text-sm font-medium text-muted">Couldn’t load this workout.</div>
               <button
                 onClick={onRetry}
-                className="mt-3 h-11 rounded-full bg-raised px-5 text-sm font-semibold text-ink2 active:bg-raised-press"
+                className="mt-3 h-11 rounded-full bg-raised px-5 text-sm font-semibold text-ink2 pressed:bg-raised-press"
               >
                 Try again
               </button>

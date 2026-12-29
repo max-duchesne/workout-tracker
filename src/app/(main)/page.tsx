@@ -36,7 +36,7 @@ export default async function HomePage() {
       today={today}
       todayLong={formatLong(today)}
       next={next}
-      routines={routines.map((r) => ({ id: r.id, name: r.name }))}
+      routines={routines.map((r) => ({ id: r.id, name: r.name, code: codeOf(r.id, r.name) }))}
       schedule={schedule.map((s) => ({ ...s, code: codeOf(s.routineId, s.routineName) }))}
       logs={logs.map((l) => ({
         date: l.date,

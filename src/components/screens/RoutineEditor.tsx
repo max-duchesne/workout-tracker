@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import type { RoutineExercise, Unit } from "@/db/schema";
 import type { EditorExercise } from "@/lib/types";
 import { convWeight, nextCode } from "@/lib/workout";
+import { BackLink } from "@/components/NavLink";
 import { Sheet } from "@/components/Sheet";
 import { deleteRoutineAction, saveRoutineAction, saveSessionOverrideAction } from "@/app/actions";
 
@@ -61,7 +61,6 @@ export function RoutineEditor({
   /** Scheduled days that deleting this routine would remove. */
   upcoming?: number;
 }) {
-  const router = useRouter();
   const [name, setName] = useState(initialName);
   const [rows, setRows] = useState<Row[]>(toRows(initialExercises));
   const [saving, setSaving] = useState(false);
@@ -136,15 +135,11 @@ export function RoutineEditor({
 
   return (
     <div className="safe-top min-h-dvh px-5 pb-3">
-      <button
-        onClick={() => router.push(mode === "session" ? "/" : "/plan")}
-        className="mb-4 mt-2 flex items-center gap-1.5"
-      >
-        <span className="text-[17px] text-accent-ink">‹</span>
-        <span className="text-sm font-semibold text-accent-ink">
-          {mode === "session" ? "Home" : "Edit plan"}
-        </span>
-      </button>
+      {mode === "session" ? (
+        <BackLink href="/" label="Home" />
+      ) : (
+        <BackLink href="/plan" label="Edit plan" />
+      )}
 
       {editableName ? (
         <input
@@ -176,7 +171,7 @@ export function RoutineEditor({
               />
               <button
                 onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
-                className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-raised text-[15px] text-muted"
+                className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-raised text-[15px] text-muted pressed:bg-raised-press"
               >
                 ×
               </button>
@@ -220,7 +215,7 @@ export function RoutineEditor({
 
         <button
           onClick={addExercise}
-          className="flex h-[52px] items-center justify-center rounded-full border-[1.5px] border-dashed border-hair active:bg-surface"
+          className="flex h-[52px] items-center justify-center rounded-full border-[1.5px] border-dashed border-hair pressed:bg-surface"
         >
           <span className="text-[15px] font-semibold text-muted">+ Add exercise</span>
         </button>
@@ -228,7 +223,7 @@ export function RoutineEditor({
         <button
           onClick={confirm}
           disabled={saving}
-          className="my-1.5 flex h-14 items-center justify-center rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white active:opacity-85 disabled:opacity-60"
+          className="my-1.5 flex h-14 items-center justify-center rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white pressed:brightness-[.85] disabled:opacity-60"
         >
           {saving ? "Saving…" : "Confirm changes"}
         </button>
@@ -236,7 +231,7 @@ export function RoutineEditor({
         {mode === "routine" && (
           <button
             onClick={() => setDeleteOpen(true)}
-            className="mb-4 flex h-11 items-center justify-center rounded-full text-[15px] font-semibold text-danger active:bg-danger-soft"
+            className="mb-4 flex h-11 items-center justify-center rounded-full text-[15px] font-semibold text-danger pressed:bg-danger-soft"
           >
             Delete routine
           </button>
@@ -256,13 +251,13 @@ export function RoutineEditor({
           <button
             onClick={remove}
             disabled={deleting}
-            className="flex h-14 items-center justify-center rounded-full border border-danger-line bg-surface text-[17px] font-semibold text-danger active:bg-danger-soft disabled:opacity-60"
+            className="flex h-14 items-center justify-center rounded-full border border-danger-line bg-surface text-[17px] font-semibold text-danger pressed:bg-danger-soft disabled:opacity-60"
           >
             {deleting ? "Deleting…" : "Delete"}
           </button>
           <button
             onClick={() => setDeleteOpen(false)}
-            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 pressed:bg-raised-press"
           >
             Cancel
           </button>

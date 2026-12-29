@@ -50,7 +50,7 @@ export default function LoginPage() {
         >
           <button
             type="submit"
-            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl border border-[#8e918f] bg-[#131314] text-[15px] font-medium text-[#e3e3e3] transition-colors active:bg-[#232324]"
+            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-2xl border border-[#8e918f] bg-[#131314] text-[15px] font-medium text-[#e3e3e3] pressed:bg-[#232324]"
           >
             <GoogleG />
             Continue with Google
@@ -66,7 +66,7 @@ export default function LoginPage() {
           >
             <button
               type="submit"
-              className="flex h-11 w-full items-center justify-center rounded-2xl text-[13px] font-medium text-faint transition-colors active:text-muted"
+              className="flex h-11 w-full items-center justify-center rounded-2xl text-[13px] font-medium text-faint pressed:text-muted"
             >
               Dev sign-in (local only)
             </button>

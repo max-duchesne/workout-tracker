@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { ActiveWorkout } from "@/db/queries";
 import type { Unit } from "@/db/schema";
 import type { LiveSetInput } from "@/lib/types";
 import { MON, parseKey } from "@/lib/dates";
 import { convWeight, nextCode } from "@/lib/workout";
+import { NavLink } from "@/components/NavLink";
 import { Sheet } from "@/components/Sheet";
 import { submitWorkoutAction } from "@/app/actions";
 
@@ -43,7 +43,6 @@ export function LiveWorkout({
   active: ActiveWorkout;
   dateLong: string;
 }) {
-  const router = useRouter();
   const startedAt = useRef(new Date().toISOString());
   const [exs, setExs] = useState<Ex[]>(() => initExercises(active));
   const [open, setOpen] = useState<number | null>(null);
@@ -135,7 +134,7 @@ export function LiveWorkout({
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSheet("discard")}
-            className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border border-line bg-surface text-base text-ink2"
+            className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border border-line bg-surface text-base text-ink2 pressed:bg-raised-press"
           >
             ×
           </button>
@@ -175,7 +174,7 @@ export function LiveWorkout({
               <div key={i} className="overflow-hidden rounded-[20px] bg-surface">
                 <button
                   onClick={() => setOpen(open === i ? null : i)}
-                  className="flex w-full items-center gap-3 p-4 text-left"
+                  className="flex w-full items-center gap-3 p-4 text-left pressed:opacity-60"
                 >
                   <span className="flex-none rounded-md bg-accent-soft px-1.5 py-[5px] text-[10px] font-bold text-accent-ink">
                     {e.code}
@@ -283,7 +282,7 @@ export function LiveWorkout({
                     <div className="mt-2.5 flex gap-2">
                       <button
                         onClick={() => addSet(i)}
-                        className="flex h-10 flex-none items-center rounded-full border-[1.5px] border-dashed border-hair px-4 active:bg-well"
+                        className="flex h-10 flex-none items-center rounded-full border-[1.5px] border-dashed border-hair px-4 pressed:bg-well"
                       >
                         <span className="text-[13px] font-semibold text-muted">+ Set</span>
                       </button>
@@ -302,7 +301,7 @@ export function LiveWorkout({
 
           <button
             onClick={addExercise}
-            className="mb-1 flex h-[50px] items-center justify-center rounded-full border-[1.5px] border-dashed border-hair active:bg-surface"
+            className="mb-1 flex h-[50px] items-center justify-center rounded-full border-[1.5px] border-dashed border-hair pressed:bg-surface"
           >
             <span className="text-sm font-semibold text-muted">+ Add exercise to this workout</span>
           </button>
@@ -313,7 +312,7 @@ export function LiveWorkout({
       <div className="safe-bottom flex-none border-t border-line bg-page/95 px-4 pt-3 backdrop-blur">
         <button
           onClick={() => setSheet("finish")}
-          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white active:opacity-85"
+          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white pressed:brightness-[.85]"
         >
           Finish workout
           <span className="text-[13px] font-medium tabular-nums text-white/90">
@@ -329,13 +328,13 @@ export function LiveWorkout({
           <button
             onClick={submit}
             disabled={submitting}
-            className="flex h-14 items-center justify-center rounded-full bg-accent text-[17px] font-semibold text-white active:opacity-85 disabled:opacity-60"
+            className="flex h-14 items-center justify-center rounded-full bg-accent text-[17px] font-semibold text-white pressed:brightness-[.85] disabled:opacity-60"
           >
             {submitting ? "Saving…" : "Submit workout"}
           </button>
           <button
             onClick={() => setSheet(null)}
-            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 pressed:bg-raised-press"
           >
             Keep logging
           </button>
@@ -346,15 +345,15 @@ export function LiveWorkout({
         <div className="text-center text-[21px] font-bold tracking-tight text-ink">Discard this workout?</div>
         <div className="mt-2 text-center text-sm font-medium text-muted">Nothing you logged will be saved.</div>
         <div className="mt-6 flex flex-col gap-2.5">
-          <button
-            onClick={() => router.push("/")}
-            className="flex h-14 items-center justify-center rounded-full border border-danger-line bg-surface text-[17px] font-semibold text-danger active:bg-danger-soft"
+          <NavLink
+            href="/"
+            className="flex h-14 items-center justify-center rounded-full border border-danger-line bg-surface text-[17px] font-semibold text-danger pressed:bg-danger-soft"
           >
             Discard
-          </button>
+          </NavLink>
           <button
             onClick={() => setSheet(null)}
-            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 pressed:bg-raised-press"
           >
             Keep going
           </button>

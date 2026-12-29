@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Styles for the button under the finger; PressFeedback sets the attribute. */
+@custom-variant pressed (&[data-pressed]);
+
 /* Dark-only palette. `static` emits every variable, since some are read from
    inline styles (calendar cells, tab bar, set rows) rather than utilities. */
 @theme static {
@@ -8,7 +11,7 @@
   --color-surface: #1f1e1c;
   --color-well: #282623;
   --color-raised: #2e2c29;
-  --color-raised-press: #383632;
+  --color-raised-press: #413e39;
   --color-thumb: #45423d;
 
   /* Text */
@@ -55,6 +58,42 @@ body {
 /* iOS: kill tap highlight, respect safe areas via utility below */
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Every button and link sinks under the finger, then springs back. */
+@layer base {
+  button,
+  a {
+    touch-action: manipulation; /* no waiting to see if it's a double tap */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+      scale 0.32s cubic-bezier(0.3, 1.6, 0.5, 1),
+      opacity 0.2s,
+      filter 0.2s,
+      background-color 0.2s;
+  }
+  [data-pressed] {
+    scale: var(--press, 0.97);
+    transition-duration: 0.06s;
+  }
+  /* Keep the touch area full size while the button is smaller, or edge taps would miss. */
+  [data-touched] {
+    position: relative;
+  }
+  [data-touched]::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  /* The tap was registered, but its screen is still loading. */
+  a:has([data-waiting]) {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pressed] { scale: none; }
 }
 
 @keyframes sheetIn {

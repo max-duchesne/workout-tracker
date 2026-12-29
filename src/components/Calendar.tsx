@@ -36,16 +36,15 @@ export function Calendar({
           const info = activity[c.key];
           const col = dayColors(info, c.key === today, picking);
           return (
-            <div
+            <button
               key={i}
               data-day={c.key}
               onClick={() => onDayTap(c.key)}
-              className="flex flex-col items-center justify-center gap-0.5 rounded-[13px]"
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-[13px] ${info ? "pressed:brightness-150" : "pressed:bg-raised-press!"}`}
               style={{
                 height: cellHeight,
                 background: col.bg,
                 boxShadow: col.ring,
-                cursor: "pointer",
               }}
             >
               <span
@@ -60,11 +59,11 @@ export function Calendar({
               >
                 {col.tag}
               </span>
-              <div
+              <span
                 className="h-[7px] w-[7px] rounded-full"
                 style={{ background: col.dot }}
               />
-            </div>
+            </button>
           );
         })}
       </div>

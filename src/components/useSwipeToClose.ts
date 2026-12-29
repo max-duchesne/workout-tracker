@@ -64,6 +64,10 @@ export function useSwipeToClose(onClose: () => void) {
   function onPointerMove(e: PointerEvent<HTMLElement>) {
     const d = drag.current;
     if (!d || e.pointerId !== d.id) return;
+    if (e.buttons === 0) {
+      drag.current = null; // a mouse let go outside the sheet, so we never saw it
+      return;
+    }
     const dy = e.clientY - d.startY;
     if (!d.active) {
       const dx = Math.abs(e.clientX - d.startX);

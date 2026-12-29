@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { startTransition, useOptimistic, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LogDetail, NextWorkout, ScheduleEntry } from "@/db/queries";
 import type { DayInfo } from "@/lib/calendar";
@@ -20,13 +19,20 @@ import { Sheet } from "@/components/Sheet";
 import { DaySheet, type DaySession } from "@/components/DaySheet";
 import { DoneSheet } from "@/components/DoneSheet";
 import { useSwipeToClose } from "@/components/useSwipeToClose";
-import { addScheduledAction, moveScheduledAction, resetSessionAction } from "@/app/actions";
+import { NavLink } from "@/components/NavLink";
+import {
+  addScheduledAction,
+  moveScheduledAction,
+  removeScheduledAction,
+  resetSessionAction,
+} from "@/app/actions";
 
 const SECTION = "text-[13px] font-semibold tracking-[0.1em] text-faint";
 const DAY_TAKEN = "That day already has a session";
 const SAVE_FAILED = "Couldn’t save. Try again.";
 
-type RoutineRef = { id: string; name: string };
+type RoutineRef = { id: string; name: string; code: string };
+type PlannedDay = ScheduleEntry & { code: string };
 type Pending = { routineId: string; routineName: string; fromDate: string };
 
 export function HomeScreen({
@@ -34,7 +40,7 @@ export function HomeScreen({
   todayLong,
   next,
   routines,
-  schedule,
+  schedule: savedSchedule,
   logs,
   recentLogs,
 }: {
@@ -42,11 +48,15 @@ export function HomeScreen({
   todayLong: string;
   next: NextWorkout | null;
   routines: RoutineRef[];
-  schedule: Array<ScheduleEntry & { code: string }>;
+  schedule: PlannedDay[];
   logs: Array<{ date: string; routineName: string; code: string }>;
   recentLogs: LogDetail[];
 }) {
   const router = useRouter();
+  const [schedule, showNow] = useOptimistic(
+    savedSchedule,
+    (days, update: (days: PlannedDay[]) => PlannedDay[]) => update(days),
+  );
   const [expanded, setExpanded] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
@@ -59,7 +69,6 @@ export function HomeScreen({
   const [pending, setPending] = useState<Pending | null>(null);
   const [sheetDate, setSheetDate] = useState<string | null>(null);
   const [addDate, setAddDate] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
   const [doneDate, setDoneDate] = useState<string | null>(null);
   const [olderLogs, setOlderLogs] = useState<Record<string, LogDetail>>({});
   const [failedDate, setFailedDate] = useState<string | null>(null);
@@ -107,38 +116,69 @@ export function HomeScreen({
     setTimeout(() => setToast(null), 2600);
   }
 
-  async function place(key: string) {
+  /** Show a change on the calendar right away, then save it. If that fails, it reverts. */
+  function change(
+    update: (days: PlannedDay[]) => PlannedDay[],
+    save: () => Promise<{ ok: boolean } | void>,
+    message?: string,
+  ) {
+    startTransition(async () => {
+      showNow(update);
+      try {
+        const res = await save();
+        if (res && !res.ok) flash(DAY_TAKEN);
+        else if (message) flash(message);
+      } catch {
+        flash(SAVE_FAILED);
+      }
+    });
+  }
+
+  function place(key: string) {
     if (!pending) return;
-    const res = await moveScheduledAction(pending.fromDate, key);
-    if (res.ok) {
-      setPending(null);
-      flash(`${pending.routineName} → ${formatLong(key)}`);
-    } else {
-      flash(DAY_TAKEN);
-    }
+    const { fromDate, routineName } = pending;
+    if (activity[key]) return flash(DAY_TAKEN);
+    setPending(null);
+    change(
+      (days) => days.map((d) => (d.date === fromDate ? { ...d, date: key } : d)),
+      () => moveScheduledAction(fromDate, key),
+      `${routineName} → ${formatLong(key)}`,
+    );
   }
 
-  async function add(routine: RoutineRef, key: string) {
-    setAdding(true);
-    try {
-      const res = await addScheduledAction(routine.id, key);
-      setAddDate(null);
-      flash(res.ok ? `${routine.name} → ${formatLong(key)}` : DAY_TAKEN);
-    } catch {
-      flash(SAVE_FAILED);
-    } finally {
-      setAdding(false);
-    }
+  function add(routine: RoutineRef, key: string) {
+    setAddDate(null);
+    change(
+      (days) => [
+        ...days,
+        {
+          date: key,
+          routineId: routine.id,
+          routineName: routine.name,
+          code: routine.code,
+          hasOverride: false,
+        },
+      ],
+      () => addScheduledAction(routine.id, key),
+      `${routine.name} → ${formatLong(key)}`,
+    );
   }
 
-  async function reset(session: DaySession) {
-    try {
-      await resetSessionAction(session.date);
-      setSheetDate(null);
-      flash(`${session.routineName} reset to plan`);
-    } catch {
-      flash(SAVE_FAILED);
-    }
+  function reset({ date, routineName }: DaySession) {
+    setSheetDate(null);
+    change(
+      (days) => days.map((d) => (d.date === date ? { ...d, hasOverride: false } : d)),
+      () => resetSessionAction(date),
+      `${routineName} reset to plan`,
+    );
+  }
+
+  function remove({ date }: DaySession) {
+    setSheetDate(null);
+    change(
+      (days) => days.filter((d) => d.date !== date),
+      () => removeScheduledAction(date),
+    );
   }
 
   async function loadOlderLog(key: string) {
@@ -154,7 +194,7 @@ export function HomeScreen({
   }
 
   function onDayTap(key: string) {
-    if (pending) return void place(key);
+    if (pending) return place(key);
     if (logByDate.has(key)) {
       setDoneDate(key);
       if (!detailOf(key)) void loadOlderLog(key);
@@ -211,7 +251,7 @@ export function HomeScreen({
               {next.exercises.length > 0 && (
                 <button
                   onClick={() => setExpanded((v) => !v)}
-                  className="mt-4 flex w-full items-center justify-between border-t border-line pt-3"
+                  className="mt-4 flex w-full items-center justify-between border-t border-line pt-3 pressed:opacity-50"
                 >
                   <span className="text-[13.5px] font-semibold text-accent-ink">
                     {expanded
@@ -235,7 +275,7 @@ export function HomeScreen({
           </span>
           <button
             onClick={() => setPending(null)}
-            className="flex-none text-[13px] font-semibold text-accent-ink underline"
+            className="flex-none text-[13px] font-semibold text-accent-ink underline pressed:opacity-50"
           >
             Cancel
           </button>
@@ -246,14 +286,13 @@ export function HomeScreen({
         <div className="mb-2.5 flex h-[30px] items-center justify-between">
           <div className={SECTION}>UPCOMING WORKOUTS</div>
           {/* `after` widens the tap area without making the button look bigger. */}
-          <Link
+          <NavLink
             href="/plan"
-            prefetch={true}
             aria-label="Edit plan"
-            className="relative flex h-[30px] items-center rounded-full bg-raised px-3.5 text-[13px] font-semibold text-ink2 after:absolute after:-inset-x-2 after:-inset-y-[7px] active:bg-raised-press"
+            className="relative flex h-[30px] items-center rounded-full bg-raised px-3.5 text-[13px] font-semibold text-ink2 after:absolute after:-inset-x-2 after:-inset-y-[7px] pressed:bg-raised-press"
           >
             Edit
-          </Link>
+          </NavLink>
         </div>
         <div className="rounded-3xl bg-surface px-3 pb-3 pt-3.5">
           <Calendar
@@ -269,7 +308,7 @@ export function HomeScreen({
               setOffset(0);
               setFullOpen(true);
             }}
-            className="mt-3 flex w-full items-center justify-between border-t border-line pt-3"
+            className="mt-3 flex w-full items-center justify-between border-t border-line pt-3 pressed:opacity-50"
           >
             <span className="text-sm font-semibold text-accent-ink">See full schedule</span>
             <span className="text-[15px] text-accent-ink">›</span>
@@ -279,7 +318,7 @@ export function HomeScreen({
 
       <button
         onClick={onStart}
-        className="flex h-[60px] flex-none items-center justify-center rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white shadow-[0_10px_22px_-12px_rgba(47,125,87,.75)] transition-opacity active:opacity-85"
+        className="flex h-[60px] flex-none items-center justify-center rounded-full bg-accent text-[17px] font-semibold tracking-tight text-white shadow-[0_10px_22px_-12px_rgba(47,125,87,.75)] pressed:brightness-[.85]"
       >
         {startCta}
       </button>
@@ -293,15 +332,15 @@ export function HomeScreen({
           {next?.exercises.length} exercises · {setCount} sets
         </div>
         <div className="mt-6 flex flex-col gap-2.5">
-          <button
-            onClick={() => next && router.push(`/workout/${next.date}`)}
-            className="flex h-14 items-center justify-center rounded-full bg-accent text-[17px] font-semibold text-white active:opacity-85"
+          <NavLink
+            href={next ? `/workout/${next.date}` : "/"}
+            className="flex h-14 items-center justify-center rounded-full bg-accent text-[17px] font-semibold text-white pressed:brightness-[.85]"
           >
             {startCta}
-          </button>
+          </NavLink>
           <button
             onClick={() => setStartOpen(false)}
-            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
+            className="flex h-[52px] items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 pressed:bg-raised-press"
           >
             Cancel
           </button>
@@ -327,14 +366,14 @@ export function HomeScreen({
             <div className="mb-3.5 flex items-center justify-between">
               <button
                 onClick={() => setOffset((o) => o - 1)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-raised text-base text-ink2"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-raised text-base text-ink2 pressed:bg-raised-press"
               >
                 ‹
               </button>
               <span className="text-[17px] font-bold tracking-tight text-ink">{grid.label}</span>
               <button
                 onClick={() => setOffset((o) => o + 1)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-raised text-base text-ink2"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-raised text-base text-ink2 pressed:bg-raised-press"
               >
                 ›
               </button>
@@ -346,7 +385,7 @@ export function HomeScreen({
                 </span>
                 <button
                   onClick={() => setPending(null)}
-                  className="flex-none text-[12.5px] font-semibold text-accent-ink underline"
+                  className="flex-none text-[12.5px] font-semibold text-accent-ink underline pressed:opacity-50"
                 >
                   Cancel
                 </button>
@@ -361,7 +400,7 @@ export function HomeScreen({
             />
             <button
               onClick={() => setFullOpen(false)}
-              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 active:bg-raised-press"
+              className="mt-4 flex h-[52px] w-full items-center justify-center rounded-full bg-raised text-base font-semibold text-ink2 pressed:bg-raised-press"
             >
               Done
             </button>
@@ -374,6 +413,7 @@ export function HomeScreen({
         onClose={() => setSheetDate(null)}
         onMoveStart={onMoveStart}
         onReset={reset}
+        onRemove={remove}
       />
 
       {/* Add sheet: pick a routine for the tapped day */}
@@ -390,20 +430,19 @@ export function HomeScreen({
                 <button
                   key={r.id}
                   onClick={() => add(r, addDate)}
-                  disabled={adding}
-                  className="flex h-[54px] flex-none items-center rounded-[18px] bg-raised px-[18px] text-left text-[15px] font-semibold text-ink active:bg-raised-press disabled:opacity-60"
+                  className="flex h-[54px] flex-none items-center rounded-[18px] bg-raised px-[18px] text-left text-[15px] font-semibold text-ink pressed:bg-raised-press"
                 >
                   <span className="truncate">{r.name}</span>
                 </button>
               ))}
               {routines.length === 0 && (
-                <Link
+                <NavLink
                   href="/plan"
-                  className="flex h-[54px] flex-none items-center justify-between rounded-[18px] bg-raised px-[18px] text-[15px] font-semibold text-ink active:bg-raised-press"
+                  className="flex h-[54px] flex-none items-center justify-between rounded-[18px] bg-raised px-[18px] text-[15px] font-semibold text-ink pressed:bg-raised-press"
                 >
                   Create a routine first
                   <span className="text-dim">›</span>
-                </Link>
+                </NavLink>
               )}
             </div>
           </>
