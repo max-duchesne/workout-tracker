@@ -21,7 +21,30 @@ export function dateKey(y: number, month0: number, d: number): string {
   return `${y}-${pad(month0 + 1)}-${pad(d)}`;
 }
 
-/** Today's calendar key in local time. */
+/** Cookie holding the phone's time zone, e.g. "America/New_York". */
+export const TIME_ZONE_COOKIE = "tz";
+
+/** Today's calendar key in a given time zone, or null if the zone is missing or unknown. */
+export function todayKeyIn(
+  timeZone: string | null | undefined,
+  now: Date = new Date(),
+): string | null {
+  if (!timeZone) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    }).formatToParts(now);
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    return dateKey(get("year"), get("month") - 1, get("day"));
+  } catch {
+    return null; // not a time zone
+  }
+}
+
+/** Today's calendar key in local time. On the server, use `getToday` instead. */
 export function todayKey(now: Date = new Date()): string {
   return dateKey(now.getFullYear(), now.getMonth(), now.getDate());
 }

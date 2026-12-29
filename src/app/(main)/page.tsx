@@ -6,7 +6,8 @@ import {
   getSchedule,
   listRoutines,
 } from "@/db/queries";
-import { addDaysKey, formatLong, todayKey } from "@/lib/dates";
+import { addDaysKey, formatLong } from "@/lib/dates";
+import { getToday } from "@/lib/today";
 import { abbrOf, routineCodes } from "@/lib/workout";
 import { HomeScreen } from "@/components/screens/HomeScreen";
 
@@ -15,7 +16,7 @@ const RECENT_DAYS = 60;
 
 export default async function HomePage() {
   const userId = await requireUserId();
-  const today = todayKey();
+  const today = await getToday();
   const [next, routines, schedule, logs, recentLogs] = await Promise.all([
     getNextWorkout(userId, today),
     listRoutines(userId),

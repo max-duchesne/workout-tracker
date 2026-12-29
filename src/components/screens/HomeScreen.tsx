@@ -12,7 +12,6 @@ import {
   formatShort,
   monthGridFromOffset,
   parseKey,
-  todayKey,
   weeksFromToday,
 } from "@/lib/dates";
 import { totalSets } from "@/lib/workout";
@@ -162,9 +161,7 @@ export function HomeScreen({
       return;
     }
     if (scheduleByDate.has(key)) return setSheetDate(key);
-    // Past days can't be planned. The server's date can run ahead of the phone's,
-    // so go by whichever is earlier.
-    if (key >= today || key >= todayKey()) setAddDate(key);
+    if (key >= today) setAddDate(key); // past days can't be planned
   }
 
   function onMoveStart(session: DaySession) {
